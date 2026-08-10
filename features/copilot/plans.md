@@ -141,23 +141,109 @@ Automatic updates are posted to all configured notification channels simultaneou
 
 ##### Configuration
 
-The behaviour of automatic updates is configurable per repository via `.github/copilot-config.yml`:
+The behaviour of automatic updates is configurable per repository by creating or editing `.github/copilot-config.yml`. The full configuration block with all available options and their defaults is shown below.
 
 ```yaml
 background_tasks:
+
+  # -----------------------------------------------------------------
+  # inspect — controls status report and notification behaviour
+  # -----------------------------------------------------------------
   inspect:
-    auto_update_interval_minutes: 15  # set to 0 to disable periodic updates
+
+    # How often (in minutes) Copilot posts a periodic progress update
+    # while a session is in the `running` state.
+    # Set to 0 to disable periodic updates entirely.
+    # Minimum (if non-zero): 5. Maximum: 1440 (24 h).
+    auto_update_interval_minutes: 15
+
+    # Send a report immediately when Copilot encounters a blocker
+    # that prevents it from continuing. The session transitions to
+    # `paused` until a developer responds.
     notify_on_blocker: true
+
+    # Send a phase-completion summary whenever Copilot finishes a
+    # major phase (investigation, implementation, testing, validation).
     notify_on_milestone: true
+
+    # Send a one-line notification (plus full report) on every session
+    # lifecycle state change (queued → running, running → paused, etc.).
     notify_on_state_change: true
+
+    # Send a warning update if Copilot has not made progress for longer
+    # than `long_idle_threshold_minutes`.
     notify_on_long_idle: true
+
+    # Number of minutes of no progress before an idle warning fires.
+    # Only used when notify_on_long_idle is true.
+    # Minimum: 1. Default: 5.
     long_idle_threshold_minutes: 5
+
+    # -----------------------------------------------------------------
+    # report_format — controls the content and verbosity of reports
+    # -----------------------------------------------------------------
+    report_format:
+      # Include the full unified diff of all changes in every report.
+      # Can produce large comments; use with caution on active PRs.
+      include_diff: false
+
+      # Maximum number of diff lines to include when include_diff is true.
+      # Lines beyond this limit are truncated with a link to the full diff.
+      max_diff_lines: 200
+
+      # Include Copilot's internal reasoning / plan alongside the status.
+      include_reasoning: false
+
+    # -----------------------------------------------------------------
+    # channels — where notifications and reports are delivered
+    # -----------------------------------------------------------------
     channels:
-      - github_issue        # always on; cannot be disabled
-      - github_pr           # default: true
-      - ide                 # default: true
-      - email               # default: false; only fires for blockers and state changes
+      # GitHub issue comment: a new comment on the linked issue.
+      # This channel is always enabled and cannot be turned off.
+      github_issue: true
+
+      # GitHub pull request comment: posted on the draft PR opened by
+      # Copilot (if one exists). Useful for reviewers tracking progress.
+      github_pr: true
+
+      # IDE toast notification in VS Code / JetBrains with a deep link
+      # to the full report. Requires the Copilot extension to be running.
+      ide: true
+
+      # Email digest via GitHub notification emails. To reduce noise,
+      # email is only sent for `notify_on_blocker` and
+      # `notify_on_state_change` triggers, never for periodic updates.
+      email: false
+
+    # -----------------------------------------------------------------
+    # mention — GitHub handles to @-mention in issue/PR comments.
+    # Defaults to the issue author and all current assignees.
+    # Add additional handles here if other stakeholders need visibility.
+    # -----------------------------------------------------------------
+    mention:
+      - "@issue-author"     # built-in token; resolves to the issue creator
+      - "@assignees"        # built-in token; resolves to all issue assignees
+      # - "@your-team"      # example: add a team handle for wider visibility
 ```
+
+###### Field reference
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `auto_update_interval_minutes` | integer | `15` | Minutes between periodic updates; `0` disables |
+| `notify_on_blocker` | boolean | `true` | Fire immediately when a blocker is hit |
+| `notify_on_milestone` | boolean | `true` | Fire on major phase completion |
+| `notify_on_state_change` | boolean | `true` | Fire on every lifecycle state transition |
+| `notify_on_long_idle` | boolean | `true` | Fire if no progress for N minutes |
+| `long_idle_threshold_minutes` | integer | `5` | Idle threshold in minutes |
+| `report_format.include_diff` | boolean | `false` | Append full diff to every report |
+| `report_format.max_diff_lines` | integer | `200` | Truncation limit when `include_diff` is true |
+| `report_format.include_reasoning` | boolean | `false` | Include Copilot's internal plan |
+| `channels.github_issue` | boolean | `true` | Post to linked GitHub issue (always on) |
+| `channels.github_pr` | boolean | `true` | Post to Copilot's draft PR |
+| `channels.ide` | boolean | `true` | Send IDE toast notification |
+| `channels.email` | boolean | `false` | Send GitHub email digest (blockers/state only) |
+| `mention` | list | `["@issue-author", "@assignees"]` | Handles to @-mention in comments |
 
 ##### Opting out
 
