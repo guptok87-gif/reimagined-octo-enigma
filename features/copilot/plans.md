@@ -47,6 +47,55 @@ Copilot performs well-defined refactoring tasks such as extracting repeated logi
 - There are existing tests or linting rules that Copilot can use to validate its changes.
 - The scope is small to medium (ideally under 200 lines changed).
 
+## Active Session Control
+
+While Copilot is executing a background task, the developer retains full control over the active session. The following mechanisms are available:
+
+### Pause
+
+A developer can pause a running Copilot session at any time. Copilot saves its current state (files read, changes staged, next planned step) so that the session can be resumed without restarting from scratch.
+
+### Resume
+
+A paused session can be resumed by the same or a different developer. Copilot reads the saved state and continues from where it stopped.
+
+### Cancel
+
+A developer can cancel an active session entirely. Any uncommitted changes made by Copilot are discarded, and the working branch is reset to its pre-task state.
+
+### Redirect
+
+While a session is running, a developer can send a follow-up message to redirect Copilot. Examples:
+- Narrow or expand the scope of the task.
+- Provide clarifying context that changes the approach.
+- Ask Copilot to skip a specific file or module.
+
+Copilot incorporates the new instructions into its ongoing session without starting over.
+
+### Inspect
+
+At any point during execution, a developer can request a status summary. Copilot reports:
+- Steps completed so far.
+- Files modified and a diff summary.
+- The next planned action.
+- Any blockers or ambiguities encountered.
+
+### Session Lifecycle States
+
+| State       | Description                                              |
+|-------------|----------------------------------------------------------|
+| `queued`    | Task assigned; Copilot has not yet started.              |
+| `running`   | Copilot is actively executing the task.                  |
+| `paused`    | Execution suspended; state preserved.                    |
+| `redirected`| Developer has sent new instructions; Copilot is adapting.|
+| `completed` | Task finished; pull request opened.                      |
+| `cancelled` | Session terminated; changes discarded.                   |
+| `failed`    | Copilot encountered an unrecoverable error.              |
+
+### Notifications
+
+Copilot sends notifications to the developer on key lifecycle transitions (e.g., session started, blocked on ambiguity, pull request opened). Notifications are delivered via GitHub issue comments and, optionally, IDE notifications.
+
 ## Out of Scope
 
 - Tasks requiring access to production systems or secrets not stored in the repository.
