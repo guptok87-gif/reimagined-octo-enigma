@@ -92,9 +92,50 @@ At any point during execution, a developer can request a status summary. Copilot
 
 #### How to trigger an Inspect
 
-- **Via issue comment**: Post a comment on the linked GitHub issue containing `@github-copilot inspect` (or `/inspect`).
-- **Via IDE**: Use the Copilot panel "Session status" button while the task is active.
-- **Automatic**: Copilot proactively sends an Inspect-style update at configurable intervals (default: every 15 minutes) or when it encounters a blocker.
+There are three ways to request an Inspect report:
+
+**1. Via GitHub issue comment**
+
+Post a comment on the linked GitHub issue. Copilot monitors the issue thread and responds within seconds.
+
+| Command | Effect |
+|---------|--------|
+| `@github-copilot inspect` | Full status report |
+| `/inspect` | Shorthand alias; same output |
+| `/inspect --short` | One-line summary (state + next action only) |
+| `/inspect --diff` | Full status report plus a complete unified diff of all changes so far |
+
+The response is posted as a follow-up comment on the same issue.
+
+**2. Via IDE (VS Code / JetBrains)**
+
+1. Open the **GitHub Copilot** side panel.
+2. Navigate to the **Active Sessions** tab.
+3. Select the running session.
+4. Click **"Inspect"** (or press the keyboard shortcut `Ctrl+Shift+I` / `⌘+Shift+I` on macOS).
+
+The report is displayed inline in the panel. Clicking any modified file opens the diff viewer.
+
+**3. Automatic (proactive) Inspect**
+
+Copilot sends Inspect-style updates automatically in the following situations:
+
+| Trigger | Default interval / condition |
+|---------|------------------------------|
+| Periodic update | Every 15 minutes while the session is `running` |
+| Blocker encountered | Immediately, with the blocker highlighted |
+| Milestone reached | After completing each major phase (e.g., investigation → implementation → testing) |
+| Session state change | On every transition (paused, redirected, completed, failed) |
+
+The interval for periodic updates is configurable per repository via `.github/copilot-config.yml`:
+
+```yaml
+background_tasks:
+  inspect:
+    auto_update_interval_minutes: 15  # set to 0 to disable periodic updates
+    notify_on_blocker: true
+    notify_on_milestone: true
+```
 
 #### Example Inspect output
 
