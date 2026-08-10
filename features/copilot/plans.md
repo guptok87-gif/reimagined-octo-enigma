@@ -118,16 +118,30 @@ The report is displayed inline in the panel. Clicking any modified file opens th
 
 **3. Automatic (proactive) Inspect**
 
-Copilot sends Inspect-style updates automatically in the following situations:
+Copilot sends Inspect-style updates automatically without any developer action. This keeps the team informed even when no one is actively watching the session.
 
-| Trigger | Default interval / condition |
-|---------|------------------------------|
-| Periodic update | Every 15 minutes while the session is `running` |
-| Blocker encountered | Immediately, with the blocker highlighted |
-| Milestone reached | After completing each major phase (e.g., investigation → implementation → testing) |
-| Session state change | On every transition (paused, redirected, completed, failed) |
+##### When automatic updates fire
 
-The interval for periodic updates is configurable per repository via `.github/copilot-config.yml`:
+| Trigger | Condition | What is sent |
+|---------|-----------|--------------|
+| **Periodic update** | Every 15 minutes while the session is `running` | Full status report |
+| **Blocker encountered** | Immediately when Copilot cannot proceed | Report with the blocker highlighted; session transitions to `paused` |
+| **Milestone reached** | After completing a major phase (investigation → implementation → testing → validation) | Phase-completion summary with diff of changes made in that phase |
+| **Session state change** | On every lifecycle transition | One-line notification plus full report |
+| **Long idle** | If Copilot has not made progress for more than 5 minutes | Warning update asking for developer input |
+
+##### Where automatic updates are delivered
+
+Automatic updates are posted to all configured notification channels simultaneously:
+
+1. **GitHub issue comment** — a new comment is added to the linked issue, mentioning the issue author and any assignees.
+2. **Pull request (if open)** — a comment is added to the draft PR created by Copilot, so reviewers see progress inline.
+3. **IDE notification** — a toast notification appears in VS Code / JetBrains with a link to the full report.
+4. **Email** — if the developer has GitHub email notifications enabled for the repository, a digest email is sent for blocker and state-change triggers only (not periodic updates, to avoid noise).
+
+##### Configuration
+
+The behaviour of automatic updates is configurable per repository via `.github/copilot-config.yml`:
 
 ```yaml
 background_tasks:
@@ -135,7 +149,31 @@ background_tasks:
     auto_update_interval_minutes: 15  # set to 0 to disable periodic updates
     notify_on_blocker: true
     notify_on_milestone: true
+    notify_on_state_change: true
+    notify_on_long_idle: true
+    long_idle_threshold_minutes: 5
+    channels:
+      - github_issue        # always on; cannot be disabled
+      - github_pr           # default: true
+      - ide                 # default: true
+      - email               # default: false; only fires for blockers and state changes
 ```
+
+##### Opting out
+
+To disable all automatic updates for a specific session, post the following comment on the issue:
+
+```
+/inspect --auto off
+```
+
+To re-enable:
+
+```
+/inspect --auto on
+```
+
+These per-session overrides take precedence over repository-level configuration.
 
 #### Example Inspect output
 
